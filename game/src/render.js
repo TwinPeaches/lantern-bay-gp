@@ -1,141 +1,183 @@
-// Drawing only: the world's state and the current screen in, pixels out. The 1280x720 playfield
-// is scaled to fit the window and centred, the margin filled with the backdrop colour. Flat
-// rectangles and circles, canvas text for the HUD and the panels. Text that holds a number is
-// rebuilt only when the number changes, so a frame allocates nothing.
-import { FIELD, FONT, LIVES, PALETTE } from './config.js';
-import { KIND_COIN } from './world.js';
+// Frame composition, smooth north-up chase camera, vignette, grain, and responsive scaling.
+import { PALETTE, VIEW, WORLD } from './config.js';
+import { createGrainPattern } from './random.js';
+import {
+  buildStaticTrackCanvas,
+  drawLighthouseBeam,
+  drawStartGantry,
+  drawTidePads,
+  drawWaterShimmer,
+} from './art-track.js';
+import {
+  drawBoats,
+  drawFireflies,
+  drawLanternStrings,
+  drawParticles,
+  drawTreesAndSpectators,
+} from './art-props.js';
+import { drawKart, drawPickupBoxes } from './art-karts.js';
+import { drawConfetti, drawHUD } from './art-hud.js';
+import { drawPauseOverlay, drawResultsOverlay, drawTitleOverlay } from './art-overlays.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
 export const SCREEN_PAUSED = 'paused';
-export const SCREEN_OVER = 'over';
+export const SCREEN_RESULTS = 'results';
 
-/** The panel's width; its height grows with its lines: room for the title, the lines and the prompt. */
-const PANEL = { width: 600, top: 134, line: 34, bottom: 70 };
-const LIFE_SIZE = 20;
-const LIFE_GAP = 8;
+export function createRenderer(canvas, track) {
+  const ctx = canvas.getContext('2d');
+  const staticWorld = buildStaticTrackCanvas(track);
+  const grain = createGrainPattern(ctx, 29);
 
-function cachedLabel(prefix) {
-  let value = -1;
-  let text = '';
-  return function label(next) {
-    if (next !== value) {
-      value = next;
-      text = prefix + next;
-    }
-    return text;
+  const cam = {
+    x: 1200,
+    y: 380,
+    zoom: 1.05,
+    initialized: false,
   };
-}
 
-export function createRenderer(canvas) {
-  const context = canvas.getContext('2d');
-  const view = { scale: 1, x: 0, y: 0 };
-  const scoreLabel = cachedLabel('Score ');
-  const levelLabel = cachedLabel('Level ');
-  const finalLabel = cachedLabel('Score ');
-  const bestLabel = cachedLabel('Best ');
-
-  function resize() {
-    const ratio = window.devicePixelRatio || 1;
-    const width = Math.round(window.innerWidth * ratio);
-    const height = Math.round(window.innerHeight * ratio);
-    canvas.width = width;
-    canvas.height = height;
-    view.scale = Math.min(width / FIELD.width, height / FIELD.height);
-    view.x = (width - FIELD.width * view.scale) / 2;
-    view.y = (height - FIELD.height * view.scale) / 2;
+  function resetCamera(state) {
+    const p = state.karts[0];
+    cam.x = p.x + Math.cos(p.heading) * 65;
+    cam.y = p.y + Math.sin(p.heading) * 65;
+    cam.zoom = 1.05;
+    cam.initialized = true;
   }
 
-  const fonts = new Map();
-  function text(value, x, y, size, color, align) {
-    if (!fonts.has(size)) fonts.set(size, `${size}px ${FONT}`);
-    context.font = fonts.get(size);
-    context.fillStyle = color;
-    context.textAlign = align;
-    context.fillText(value, x, y);
-  }
-
-  function drawField(state) {
-    context.fillStyle = PALETTE.sky;
-    context.fillRect(0, 0, FIELD.width, FIELD.height);
-    context.fillStyle = PALETTE.ground;
-    context.fillRect(0, FIELD.groundY, FIELD.width, FIELD.height - FIELD.groundY);
-
-    const items = state.items;
-    for (let index = 0; index < items.length; index += 1) {
-      const item = items[index];
-      if (!item.active) continue;
-      if (item.kind === KIND_COIN) {
-        context.fillStyle = PALETTE.coin;
-        context.beginPath();
-        context.arc(item.x + item.width / 2, item.y + item.height / 2, item.width / 2, 0, Math.PI * 2);
-        context.fill();
-      } else {
-        context.fillStyle = PALETTE.block;
-        context.fillRect(item.x, item.y, item.width, item.height);
-      }
-    }
-
-    const player = state.player;
-    // Blink while invulnerable after a hit: hidden on every other tenth of a second.
-    if (player.invulnerable === 0 || Math.floor(player.invulnerable * 10) % 2 === 1) {
-      context.fillStyle = PALETTE.player;
-      context.fillRect(player.x, player.y, player.width, player.height);
-    }
-  }
-
-  function drawHud(state) {
-    context.textBaseline = 'top';
-    text(scoreLabel(state.score), 24, 20, 28, PALETTE.text, 'left');
-    text(levelLabel(state.level), FIELD.width / 2, 20, 28, PALETTE.text, 'center');
-    const firstLife = FIELD.width - 24 - LIVES * (LIFE_SIZE + LIFE_GAP) + LIFE_GAP;
-    text('Lives', firstLife - 12, 20, 28, PALETTE.text, 'right');
-    for (let life = 0; life < LIVES; life += 1) {
-      context.fillStyle = life < state.lives ? PALETTE.player : PALETTE.ground;
-      context.fillRect(firstLife + life * (LIFE_SIZE + LIFE_GAP), 24, LIFE_SIZE, LIFE_SIZE);
-    }
-  }
-
-  function drawPanel(title, lines, prompt) {
-    const height = PANEL.top + lines.length * PANEL.line + PANEL.bottom;
-    const x = (FIELD.width - PANEL.width) / 2;
-    const y = (FIELD.height - height) / 2;
-    context.fillStyle = PALETTE.panel;
-    context.fillRect(x, y, PANEL.width, height);
-    context.textBaseline = 'alphabetic';
-    text(title, FIELD.width / 2, y + 78, 48, PALETTE.text, 'center');
-    for (let index = 0; index < lines.length; index += 1) {
-      text(lines[index], FIELD.width / 2, y + PANEL.top + index * PANEL.line, 22, PALETTE.muted, 'center');
-    }
-    text(prompt, FIELD.width / 2, y + height - 40, 24, PALETTE.coin, 'center');
-  }
-
-  const TITLE_LINES = ['Dodge the red blocks. Catch the gold coins.', 'Move with ← → or A D.  Pause with P.', ''];
-  const PAUSED_LINES = ['The blocks will wait for you.'];
-  const OVER_LINES = ['', ''];
-
-  /** Paint one frame: the field, then the HUD or a panel for the screen the game is on. */
-  function draw(state, screen, best) {
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.fillStyle = PALETTE.backdrop;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
-    drawField(state);
-    if (screen === SCREEN_TITLE) {
-      TITLE_LINES[2] = bestLabel(best);
-      drawPanel('Block Dodger', TITLE_LINES, 'Press Space or click to start');
+  function updateCamera(state) {
+    const p = state.karts[0];
+    if (!cam.initialized) {
+      resetCamera(state);
       return;
     }
-    drawHud(state);
-    if (screen === SCREEN_PAUSED) drawPanel('Paused', PAUSED_LINES, 'Press P to resume');
-    else if (screen === SCREEN_OVER) {
-      OVER_LINES[0] = finalLabel(state.score);
-      OVER_LINES[1] = bestLabel(best);
-      drawPanel('Game over', OVER_LINES, 'Press Space or click to play again');
+    const look = 60 + Math.min(45, p.speed * 0.11);
+    const tx = p.x + Math.cos(p.heading) * look;
+    const ty = p.y + Math.sin(p.heading) * look;
+    cam.x += (tx - cam.x) * 0.14;
+    cam.y += (ty - cam.y) * 0.14;
+
+    const targetZoom = p.boostTimer > 0 ? 0.98 : 1.05;
+    cam.zoom += (targetZoom - cam.zoom) * 0.08;
+
+    const halfW = (VIEW.width * 0.5) / cam.zoom;
+    const halfH = (VIEW.height * 0.5) / cam.zoom;
+    cam.x = Math.max(halfW, Math.min(WORLD.width - halfW, cam.x));
+    cam.y = Math.max(halfH, Math.min(WORLD.height - halfH, cam.y));
+  }
+
+  function drawSpeedLines(player, time) {
+    if (player.boostTimer <= 0) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.36)';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 14; i += 1) {
+      const angle = (i / 14) * Math.PI * 2 + Math.sin(time * 8 + i) * 0.08;
+      const r1 = 360 + ((i * 53 + time * 420) % 140);
+      const r2 = r1 + 95;
+      ctx.beginPath();
+      ctx.moveTo(VIEW.width * 0.5 + Math.cos(angle) * r1, VIEW.height * 0.5 + Math.sin(angle) * r1 * 0.62);
+      ctx.lineTo(VIEW.width * 0.5 + Math.cos(angle) * r2, VIEW.height * 0.5 + Math.sin(angle) * r2 * 0.62);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawVignetteAndGrain() {
+    const vig = ctx.createRadialGradient(
+      VIEW.width * 0.5,
+      VIEW.height * 0.5,
+      VIEW.height * 0.36,
+      VIEW.width * 0.5,
+      VIEW.height * 0.5,
+      VIEW.width * 0.72,
+    );
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(7, 15, 26, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+
+    if (grain) {
+      ctx.save();
+      ctx.fillStyle = grain;
+      ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+      ctx.restore();
     }
   }
 
-  resize();
-  window.addEventListener('resize', resize);
-  return { draw };
+  function resizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+    const ch = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
+  }
+
+  function draw(state, screen, options = {}) {
+    resizeCanvas();
+    if (options.snapCamera) resetCamera(state);
+    else updateCamera(state);
+
+    ctx.save();
+    ctx.fillStyle = PALETTE.skyTop;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const scale = Math.min(canvas.width / VIEW.width, canvas.height / VIEW.height);
+    const ox = (canvas.width - VIEW.width * scale) * 0.5;
+    const oy = (canvas.height - VIEW.height * scale) * 0.5;
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    ctx.beginPath();
+    ctx.rect(0, 0, VIEW.width, VIEW.height);
+    ctx.clip();
+
+    // World space
+    ctx.save();
+    ctx.translate(VIEW.width * 0.5, VIEW.height * 0.5);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
+
+    ctx.drawImage(staticWorld, 0, 0);
+    drawWaterShimmer(ctx, state.time);
+    drawLighthouseBeam(ctx, state.time);
+    drawTidePads(ctx, state.pads, state.time);
+    drawBoats(ctx, state.time);
+    drawTreesAndSpectators(ctx, state.time);
+    drawPickupBoxes(ctx, state.pickups, state.time);
+    drawParticles(ctx, state.particles);
+
+    // Draw karts sorted slightly by y for clean overlap
+    const sortedKarts = [...state.karts].sort((a, b) => a.y - b.y);
+    for (let i = 0; i < sortedKarts.length; i += 1) {
+      drawKart(ctx, sortedKarts[i], state.time);
+    }
+
+    drawLanternStrings(ctx, state.track, state.time);
+    drawStartGantry(ctx, state.track, state.time);
+    drawFireflies(ctx, state.fireflies, state.time);
+    ctx.restore();
+
+    // Screen space effects & HUD
+    drawSpeedLines(state.karts[0], state.time);
+    drawVignetteAndGrain();
+
+    if (screen === SCREEN_RESULTS) {
+      drawConfetti(ctx, state.confetti);
+      drawHUD(ctx, state, options);
+      drawResultsOverlay(ctx, state);
+    } else if (screen === SCREEN_TITLE) {
+      drawTitleOverlay(ctx);
+    } else if (screen === SCREEN_PAUSED) {
+      drawHUD(ctx, state, options);
+      drawPauseOverlay(ctx);
+    } else {
+      drawHUD(ctx, state, options);
+    }
+
+    ctx.restore();
+  }
+
+  return { draw, resetCamera };
 }
