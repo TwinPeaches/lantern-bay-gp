@@ -32,7 +32,7 @@ export function createRenderer(canvas, track) {
   const cam = {
     x: 1200,
     y: 380,
-    zoom: 1.7,
+    zoom: 1.9,
     initialized: false,
   };
 
@@ -41,7 +41,7 @@ export function createRenderer(canvas, track) {
     const look = 40 + Math.min(40, p.speed * 0.08);
     cam.x = p.x + Math.cos(p.heading) * look;
     cam.y = p.y + Math.sin(p.heading) * look;
-    cam.zoom = p.boostTimer > 0 ? 1.6 : 1.7;
+    cam.zoom = p.boostTimer > 0 ? 1.75 : 1.9;
     cam.initialized = true;
   }
 
@@ -57,7 +57,7 @@ export function createRenderer(canvas, track) {
     cam.x += (tx - cam.x) * 0.14;
     cam.y += (ty - cam.y) * 0.14;
 
-    const targetZoom = p.boostTimer > 0 ? 1.6 : 1.7;
+    const targetZoom = p.boostTimer > 0 ? 1.75 : 1.9;
     cam.zoom += (targetZoom - cam.zoom) * 0.08;
 
     const halfW = (VIEW.width * 0.5) / cam.zoom;

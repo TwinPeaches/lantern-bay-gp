@@ -1,42 +1,29 @@
-// Harbor props: 15 moored boats in clusters with amber reflections, 20 lantern strings with bunting, crowds, fireflies, particles.
+// Bigger, closer harbor props: 1.45x boat clusters with 30x140 reflections, 1.4x spectators with flags, 20 lantern strings.
 import { PALETTE, TRACK } from './config.js';
+import { drawAmberReflection } from './art-track.js';
 
 const BOATS = [
-  // North pier cluster
-  { x: 1065, y: 585, angle: 0.22, color: PALETTE.cream },
-  { x: 1125, y: 605, angle: -0.15, color: PALETTE.coral },
-  { x: 1320, y: 580, angle: 0.08, color: PALETTE.mint },
-  { x: 1525, y: 590, angle: -0.3, color: PALETTE.coral },
-  { x: 1585, y: 615, angle: 0.18, color: PALETTE.marigold },
-  // East seaside cluster (in frame for pack shot)
-  { x: 1815, y: 690, angle: 0.55, color: PALETTE.mint },
-  { x: 1845, y: 760, angle: 0.2, color: PALETTE.cream },
-  { x: 1820, y: 905, angle: -0.4, color: PALETTE.marigold },
+  // North pier cluster (visible in grid & finish)
+  { x: 1065, y: 555, angle: 0.22, color: PALETTE.cream },
+  { x: 1140, y: 585, angle: -0.15, color: PALETTE.coral },
+  { x: 1320, y: 545, angle: 0.08, color: PALETTE.mint },
+  { x: 1525, y: 560, angle: -0.3, color: PALETTE.coral },
+  { x: 1605, y: 590, angle: 0.18, color: PALETTE.marigold },
+  // East seaside cluster (3+ boats in frame for pack shot)
+  { x: 1855, y: 670, angle: 0.55, color: PALETTE.mint },
+  { x: 1885, y: 745, angle: 0.2, color: PALETTE.cream },
+  { x: 1855, y: 895, angle: -0.4, color: PALETTE.marigold },
   // South harbor cluster
-  { x: 1620, y: 1110, angle: 0.15, color: PALETTE.cream },
-  { x: 1560, y: 1135, angle: -0.25, color: PALETTE.coral },
-  { x: 1140, y: 1115, angle: -0.2, color: PALETTE.coral },
-  { x: 1075, y: 1120, angle: 0.3, color: PALETTE.mint },
-  // West bay cluster
-  { x: 960, y: 960, angle: 0.65, color: PALETTE.mint },
-  { x: 955, y: 740, angle: -0.45, color: PALETTE.marigold },
-  { x: 2440, y: 820, angle: 1.4, color: PALETTE.cream },
+  { x: 1620, y: 1120, angle: 0.15, color: PALETTE.cream },
+  { x: 1550, y: 1145, angle: -0.25, color: PALETTE.coral },
+  { x: 1140, y: 1125, angle: -0.2, color: PALETTE.coral },
+  { x: 1070, y: 1135, angle: 0.3, color: PALETTE.mint },
+  // West bay cluster (visible in boost chicane)
+  { x: 905, y: 940, angle: 0.55, color: PALETTE.mint },
+  { x: 895, y: 865, angle: 0.15, color: PALETTE.coral },
+  { x: 910, y: 720, angle: -0.45, color: PALETTE.marigold },
 ];
 
-const TREES = [
-  { x: 1220, y: 845, r: 22, color: '#2b6b5d' },
-  { x: 1280, y: 895, r: 19, color: '#37806f' },
-  { x: 1415, y: 855, r: 24, color: '#286053' },
-  { x: 1465, y: 900, r: 18, color: '#37806f' },
-  { x: 560, y: 245, r: 22, color: '#2b6b5d' },
-  { x: 1980, y: 255, r: 24, color: '#37806f' },
-  { x: 2390, y: 540, r: 25, color: '#2b6b5d' },
-  { x: 2370, y: 1020, r: 22, color: '#37806f' },
-  { x: 1650, y: 1520, r: 24, color: '#2b6b5d' },
-  { x: 960, y: 1520, r: 22, color: '#37806f' },
-];
-
-// 20 lantern strings (~every 275 world units around the ~5500-unit circuit)
 const LANTERN_SPANS = Array.from({ length: 20 }, (_, i) => (i + 0.5) / 20);
 
 export function drawBoats(ctx, time) {
@@ -44,20 +31,15 @@ export function drawBoats(ctx, time) {
     const b = BOATS[i];
     const bob = Math.sin(time * 1.6 + i * 1.7) * 2.5;
 
-    // Warm amber reflection streak in water below boat lamp
-    const refGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + 42);
-    refGrad.addColorStop(0, 'rgba(255, 196, 86, 0.35)');
-    refGrad.addColorStop(1, 'rgba(255, 150, 54, 0)');
-    ctx.fillStyle = refGrad;
-    ctx.beginPath();
-    ctx.ellipse(b.x, b.y + 20, 9, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Wide 30x140 warm amber reflection streak below boat lamp
+    drawAmberReflection(ctx, b.x, b.y + 8, 30, 120);
 
     ctx.save();
     ctx.translate(b.x, b.y + bob);
     ctx.rotate(b.angle + Math.sin(time * 1.2 + i) * 0.04);
+    ctx.scale(1.42, 1.42);
 
-    ctx.strokeStyle = 'rgba(130, 212, 232, 0.3)';
+    ctx.strokeStyle = 'rgba(155, 227, 245, 0.38)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(0, 0, 36, 17, 0, 0, Math.PI * 2);
@@ -99,32 +81,16 @@ export function drawBoats(ctx, time) {
 }
 
 export function drawTreesAndSpectators(ctx, time) {
-  for (let i = 0; i < TREES.length; i += 1) {
-    const t = TREES[i];
-    ctx.fillStyle = 'rgba(8, 16, 26, 0.35)';
-    ctx.beginPath();
-    ctx.arc(t.x + 6, t.y + 6, t.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = t.color;
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(134, 212, 178, 0.28)';
-    ctx.beginPath();
-    ctx.arc(t.x - 5, t.y - 5, t.r * 0.55, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Spectator clusters behind barriers with warm rim light and occasional waving arm
+  // Dense 1.4x spectator clusters close behind barriers at straights & every corner
   const crowdSpots = [
-    { x: 940, y: 274, count: 6, dx: 22 },
-    { x: 1320, y: 274, count: 6, dx: 22 },
-    { x: 1965, y: 540, count: 5, dx: 18 },
-    { x: 2040, y: 920, count: 5, dx: 18 },
-    { x: 1260, y: 1480, count: 7, dx: 24 },
-    { x: 640, y: 660, count: 5, dx: 20 },
-    { x: 430, y: 720, count: 4, dx: 18 },
-    { x: 640, y: 840, count: 5, dx: 20 },
+    { x: 930, y: 278, count: 6, dx: 24 },
+    { x: 1320, y: 278, count: 6, dx: 24 },
+    { x: 1965, y: 540, count: 5, dx: 22 },
+    { x: 2045, y: 890, count: 5, dx: 22 },
+    { x: 1260, y: 1478, count: 7, dx: 24 },
+    { x: 655, y: 675, count: 5, dx: 22 },
+    { x: 430, y: 720, count: 4, dx: 22 },
+    { x: 640, y: 850, count: 5, dx: 22 },
   ];
   const shirtColors = [PALETTE.coral, PALETTE.marigold, PALETTE.mint, PALETTE.cream, PALETTE.violet];
   for (let g = 0; g < crowdSpots.length; g += 1) {
@@ -133,29 +99,32 @@ export function drawTreesAndSpectators(ctx, time) {
       const sx = grp.x + i * grp.dx;
       const bounce = Math.abs(Math.sin(time * 4.2 + i * 0.9 + g)) * 2.5;
 
-      ctx.fillStyle = 'rgba(246, 185, 69, 0.3)';
+      ctx.fillStyle = 'rgba(246, 185, 69, 0.36)';
       ctx.beginPath();
-      ctx.arc(sx, grp.y - 2 - bounce, 11, 0, Math.PI * 2);
+      ctx.arc(sx, grp.y - 3 - bounce, 14, 0, Math.PI * 2);
       ctx.fill();
 
-      // Occasional waving arm
-      if ((i + g) % 3 === 0) {
+      if ((i + g) % 2 === 0) {
         const wave = Math.sin(time * 7 + i) * 3;
         ctx.strokeStyle = PALETTE.creamSoft;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
-        ctx.moveTo(sx + 5, grp.y - 3 - bounce);
-        ctx.lineTo(sx + 10, grp.y - 11 - bounce + wave);
+        ctx.moveTo(sx + 6, grp.y - 4 - bounce);
+        ctx.lineTo(sx + 13, grp.y - 14 - bounce + wave);
         ctx.stroke();
+        if ((i + g) % 4 === 0) {
+          ctx.fillStyle = PALETTE.coral;
+          ctx.fillRect(sx + 12, grp.y - 19 - bounce + wave, 8, 5);
+        }
       }
 
       ctx.fillStyle = shirtColors[(i + g) % shirtColors.length];
       ctx.beginPath();
-      ctx.arc(sx, grp.y - bounce, 7.5, 0, Math.PI * 2);
+      ctx.arc(sx, grp.y - bounce, 10, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = PALETTE.creamSoft;
       ctx.beginPath();
-      ctx.arc(sx, grp.y - 8 - bounce, 4.8, 0, Math.PI * 2);
+      ctx.arc(sx, grp.y - 10 - bounce, 6.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -174,18 +143,17 @@ export function drawLanternStrings(ctx, track, time) {
 
     ctx.fillStyle = '#472a1c';
     ctx.beginPath();
-    ctx.arc(x1, y1, 5.5, 0, Math.PI * 2);
-    ctx.arc(x2, y2, 5.5, 0, Math.PI * 2);
+    ctx.arc(x1, y1, 6, 0, Math.PI * 2);
+    ctx.arc(x2, y2, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(21, 34, 50, 0.8)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(21, 34, 50, 0.85)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Bunting pennants + glowing paper lanterns with tassels
     const count = 6;
     for (let b = 1; b <= count; b += 1) {
       const t = b / (count + 1);
@@ -194,33 +162,32 @@ export function drawLanternStrings(ctx, track, time) {
       const ly = y1 + (y2 - y1) * t + sample.ty * sway;
       const pulse = 0.82 + 0.18 * Math.sin(time * 3.1 + i * 1.7 + b);
 
-      // Small festival bunting triangle
       ctx.fillStyle = b % 2 === 0 ? PALETTE.coral : PALETTE.mint;
       ctx.beginPath();
-      ctx.moveTo(lx - 4, ly - 2);
-      ctx.lineTo(lx + 4, ly - 2);
-      ctx.lineTo(lx, ly + 6);
+      ctx.moveTo(lx - 4.5, ly - 2);
+      ctx.lineTo(lx + 4.5, ly - 2);
+      ctx.lineTo(lx, ly + 7);
       ctx.closePath();
       ctx.fill();
 
-      const glow = ctx.createRadialGradient(lx, ly, 2, lx, ly, 25 * pulse);
-      glow.addColorStop(0, 'rgba(255, 200, 92, 0.7)');
+      const glow = ctx.createRadialGradient(lx, ly, 2, lx, ly, 26 * pulse);
+      glow.addColorStop(0, 'rgba(255, 200, 92, 0.72)');
       glow.addColorStop(1, 'rgba(255, 150, 54, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(lx, ly, 25 * pulse, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 26 * pulse, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = PALETTE.coral;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(lx, ly + 4);
-      ctx.lineTo(lx, ly + 10);
+      ctx.lineTo(lx, ly + 11);
       ctx.stroke();
 
       ctx.fillStyle = bulbColors[(i + b) % bulbColors.length];
       ctx.beginPath();
-      ctx.arc(lx, ly, 6, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 6.5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
