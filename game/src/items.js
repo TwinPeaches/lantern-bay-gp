@@ -3,14 +3,14 @@ import { ITEM_KINDS, ITEM_LIST, ITEM_META } from './config.js';
 
 const BOX_SLOTS = [
   { frac: 0.14, d: -18 },
-  { frac: 0.32, d: 20 },
-  { frac: 0.52, d: -6 },
-  { frac: 0.70, d: -22 },
+  { frac: 0.25, d: 18 },
+  { frac: 0.48, d: -6 },
+  { frac: 0.70, d: -20 },
   { frac: 0.87, d: 18 },
 ];
 
 const PAD_SLOTS = [
-  { frac: 0.21, d: 12 },
+  { frac: 0.23, d: -14 },
   { frac: 0.77, d: -14 },
 ];
 

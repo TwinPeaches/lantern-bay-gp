@@ -228,41 +228,47 @@ export function drawKart(ctx, kart, time) {
   ctx.fillStyle = '#8b99a8';
   ctx.fillRect(-20, -3, 6, 6);
 
-  // 4 chunky dark balloon tires
-  ctx.fillStyle = '#1b2430';
+  // 4 chunky dark balloon tires with rims
+  ctx.fillStyle = '#18202c';
   const wheelCoords = [
-    [-12, -13],
-    [-12, 7],
-    [9, -13],
-    [9, 7],
+    [-14, -14],
+    [-14, 7],
+    [10, -14],
+    [10, 7],
   ];
   for (let i = 0; i < wheelCoords.length; i += 1) {
     const [wx, wy] = wheelCoords[i];
+    ctx.fillStyle = '#18202c';
     ctx.beginPath();
-    ctx.roundRect(wx, wy, 9, 6, 2.5);
+    ctx.roundRect(wx, wy, 10, 7, 3);
     ctx.fill();
+    ctx.fillStyle = '#8b99a8';
+    ctx.fillRect(wx + 3, wy + 2, 4, 3);
   }
 
-  // Soapbox kart body
+  // Soapbox kart body with subtle rim highlight so it separates from the boards
   ctx.fillStyle = kart.color;
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = kart.trim;
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
-  ctx.roundRect(-16, -10, 34, 20, 8);
+  ctx.roundRect(-18, -11, 38, 22, 9);
   ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.8;
   ctx.stroke();
 
   // Cream racing trim & nose bumper
   ctx.fillStyle = kart.trim;
   ctx.beginPath();
-  ctx.roundRect(8, -7, 8, 14, 4);
+  ctx.roundRect(10, -8, 8, 16, 4);
   ctx.fill();
 
   // Player star on nose
   if (kart.isPlayer) {
     ctx.fillStyle = PALETTE.gold;
     ctx.beginPath();
-    ctx.arc(13, 0, 3, 0, Math.PI * 2);
+    ctx.arc(15, 0, 3.4, 0, Math.PI * 2);
     ctx.fill();
   }
 

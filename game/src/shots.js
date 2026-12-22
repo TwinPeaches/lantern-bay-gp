@@ -52,10 +52,10 @@ export function stageShot(name, world) {
   advanceCountdown(world);
 
   if (name === 'pack') {
-    // ~12s of racing on lap 1/3 on the seaside curve
-    const steps = Math.round(12.2 / STEP);
+    // ~5.1s of racing into the eastern seaside curve with lighthouse, boats, tide pad, and item box ahead
+    const steps = Math.round(5.1 / STEP);
     for (let i = 0; i < steps; i += 1) {
-      const pilot = autopilotDrive(world, i < 240 ? -10 : 8, false);
+      const pilot = autopilotDrive(world, -6, false);
       world.step(STEP, pilot.controls, false);
     }
     const player = world.state.karts[0];
@@ -67,17 +67,16 @@ export function stageShot(name, world) {
   }
 
   if (name === 'boost') {
-    // ~35.1s of racing into lap 2/3, firing Pepper Boost in 1st/4
-    const steps = Math.round(35.15 / STEP);
+    // ~33.4s of racing into lap 2/3 market chicane with stalls on both sides, firing Pepper Boost
+    const steps = Math.round(33.4 / STEP);
     for (let i = 0; i < steps; i += 1) {
-      const isFireFrame = i === steps - 115;
-      const pilot = autopilotDrive(world, 0, i > 180 && i < steps - 125);
+      const isFireFrame = i === steps - 52;
+      const pilot = autopilotDrive(world, 0, i > 180 && i < steps - 60);
       if (isFireFrame) {
         const player = world.state.karts[0];
         player.heldItem = ITEM_KINDS.BOOST;
         world.step(STEP, pilot.controls, true);
         world.state.itemPopTimer = 0;
-        // Apply a Splash Pop splat to the nearest rival behind
         const rival = [...world.state.karts].find((k) => !k.isPlayer && k.rank <= 2) || world.state.karts[1];
         if (rival) rival.splashTimer = 1.6;
       } else {

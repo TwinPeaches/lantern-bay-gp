@@ -88,7 +88,7 @@ export const DRIVERS = Object.freeze([
     accent: '#e25444',
     isPlayer: false,
     preferredLine: -18,
-    aiSpeedFactor: 0.945,
+    aiSpeedFactor: 0.93,
   }),
   Object.freeze({
     id: 'sol',
@@ -99,7 +99,7 @@ export const DRIVERS = Object.freeze([
     accent: '#eb5e4b',
     isPlayer: false,
     preferredLine: 18,
-    aiSpeedFactor: 0.96,
+    aiSpeedFactor: 0.945,
   }),
   Object.freeze({
     id: 'nyx',
@@ -110,7 +110,7 @@ export const DRIVERS = Object.freeze([
     accent: '#f6b945',
     isPlayer: false,
     preferredLine: -6,
-    aiSpeedFactor: 0.935,
+    aiSpeedFactor: 0.925,
   }),
 ]);
 

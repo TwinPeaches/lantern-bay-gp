@@ -252,9 +252,9 @@ function drawBanners(ctx, state, showTitleRibbon) {
     ctx.font = text.length > 2 ? 'bold 72px Georgia, serif' : 'bold 118px Georgia, serif';
     ctx.lineWidth = 10;
     ctx.strokeStyle = PALETTE.ink;
-    ctx.strokeText(text, VIEW.width * 0.5, VIEW.height * 0.36);
+    ctx.strokeText(text, VIEW.width * 0.5, VIEW.height * 0.65);
     ctx.fillStyle = color;
-    ctx.fillText(text, VIEW.width * 0.5, VIEW.height * 0.36);
+    ctx.fillText(text, VIEW.width * 0.5, VIEW.height * 0.65);
     ctx.restore();
   }
 }

@@ -32,15 +32,16 @@ export function createRenderer(canvas, track) {
   const cam = {
     x: 1200,
     y: 380,
-    zoom: 1.05,
+    zoom: 1.5,
     initialized: false,
   };
 
   function resetCamera(state) {
     const p = state.karts[0];
-    cam.x = p.x + Math.cos(p.heading) * 65;
-    cam.y = p.y + Math.sin(p.heading) * 65;
-    cam.zoom = 1.05;
+    const look = 40 + Math.min(40, p.speed * 0.08);
+    cam.x = p.x + Math.cos(p.heading) * look;
+    cam.y = p.y + Math.sin(p.heading) * look;
+    cam.zoom = p.boostTimer > 0 ? 1.42 : 1.5;
     cam.initialized = true;
   }
 
@@ -50,13 +51,13 @@ export function createRenderer(canvas, track) {
       resetCamera(state);
       return;
     }
-    const look = 60 + Math.min(45, p.speed * 0.11);
+    const look = 40 + Math.min(40, p.speed * 0.08);
     const tx = p.x + Math.cos(p.heading) * look;
     const ty = p.y + Math.sin(p.heading) * look;
     cam.x += (tx - cam.x) * 0.14;
     cam.y += (ty - cam.y) * 0.14;
 
-    const targetZoom = p.boostTimer > 0 ? 0.98 : 1.05;
+    const targetZoom = p.boostTimer > 0 ? 1.42 : 1.5;
     cam.zoom += (targetZoom - cam.zoom) * 0.08;
 
     const halfW = (VIEW.width * 0.5) / cam.zoom;
