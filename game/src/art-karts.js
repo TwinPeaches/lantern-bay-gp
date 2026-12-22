@@ -199,76 +199,102 @@ export function drawKart(ctx, kart, time) {
   ctx.save();
   ctx.translate(kart.x, kart.y);
 
-  // Ground shadow
+  // Richer ground shadow
   ctx.save();
-  ctx.translate(3, 5);
+  ctx.translate(4, 6);
   ctx.rotate(kart.heading);
-  ctx.fillStyle = 'rgba(7, 15, 24, 0.45)';
+  ctx.fillStyle = 'rgba(6, 13, 22, 0.55)';
   ctx.beginPath();
-  ctx.ellipse(0, 0, 22, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   ctx.rotate(kart.heading);
   ctx.translate(0, bounce);
 
+  // Tire motion streaks when moving fast
+  if (kart.speed > 130) {
+    const streakLen = Math.min(26, (kart.speed - 110) * 0.09);
+    ctx.strokeStyle = 'rgba(251, 243, 228, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-16, -11);
+    ctx.lineTo(-16 - streakLen, -11);
+    ctx.moveTo(-16, 11);
+    ctx.lineTo(-16 - streakLen, 11);
+    ctx.stroke();
+  }
+
   // Boost flame cone behind exhaust
   if (kart.boostTimer > 0 || kart.tideTimer > 0) {
-    const flen = 18 + Math.sin(time * 36) * 6;
+    const flen = 22 + Math.sin(time * 36) * 6;
     ctx.fillStyle = kart.boostTimer > 0 ? '#ff6f3c' : PALETTE.cyan;
     ctx.beginPath();
-    ctx.moveTo(-18, -5);
-    ctx.lineTo(-18 - flen, 0);
-    ctx.lineTo(-18, 5);
+    ctx.moveTo(-20, -6);
+    ctx.lineTo(-20 - flen, 0);
+    ctx.lineTo(-20, 6);
     ctx.closePath();
     ctx.fill();
   }
 
   // Little exhaust pipe
   ctx.fillStyle = '#8b99a8';
-  ctx.fillRect(-20, -3, 6, 6);
+  ctx.fillRect(-22, -3.5, 7, 7);
 
-  // 4 chunky dark balloon tires with rims
-  ctx.fillStyle = '#18202c';
+  // 4 chunky dark balloon tires with bright rims
   const wheelCoords = [
-    [-14, -14],
-    [-14, 7],
-    [10, -14],
-    [10, 7],
+    [-15, -16],
+    [-15, 8],
+    [10, -16],
+    [10, 8],
   ];
   for (let i = 0; i < wheelCoords.length; i += 1) {
     const [wx, wy] = wheelCoords[i];
-    ctx.fillStyle = '#18202c';
+    ctx.fillStyle = '#141b24';
     ctx.beginPath();
-    ctx.roundRect(wx, wy, 10, 7, 3);
+    ctx.roundRect(wx, wy, 11, 8, 3.5);
     ctx.fill();
-    ctx.fillStyle = '#8b99a8';
-    ctx.fillRect(wx + 3, wy + 2, 4, 3);
+    ctx.fillStyle = '#c8d4e0';
+    ctx.fillRect(wx + 3, wy + 2.5, 5, 3);
   }
 
-  // Soapbox kart body with subtle rim highlight so it separates from the boards
+  // Soapbox kart body with rim highlight
   ctx.fillStyle = kart.color;
   ctx.strokeStyle = kart.trim;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.roundRect(-18, -11, 38, 22, 9);
+  ctx.roundRect(-20, -12, 42, 24, 10);
   ctx.fill();
   ctx.stroke();
   ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Cream racing trim & nose bumper
+  // Contrasting front bumper stripe
   ctx.fillStyle = kart.trim;
   ctx.beginPath();
-  ctx.roundRect(10, -8, 8, 16, 4);
+  ctx.roundRect(12, -9, 9, 18, 4.5);
   ctx.fill();
+  ctx.fillStyle = kart.accent;
+  ctx.fillRect(13, -7, 3, 14);
+
+  // Number plate on hood
+  ctx.fillStyle = PALETTE.cream;
+  ctx.beginPath();
+  ctx.roundRect(3, -5, 9, 10, 2.5);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = 'bold 8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(kart.index + 1), 7.5, 0.5);
 
   // Player star on nose
   if (kart.isPlayer) {
     ctx.fillStyle = PALETTE.gold;
     ctx.beginPath();
-    ctx.arc(15, 0, 3.4, 0, Math.PI * 2);
+    ctx.arc(17.5, 0, 3.6, 0, Math.PI * 2);
     ctx.fill();
   }
 
